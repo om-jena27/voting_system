@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-grid">
+    <div class="card">
+        <h2>Live Candidates</h2>
+        <p style="color: var(--text-muted); margin-bottom: 1.5rem;">Select a candidate to cast your secure vote.</p>
+        
+        {% if election_start and now < election_start %}
+            <div class="valid-status false" style="background: rgba(239, 68, 68, 0.1); border-color: rgba(239, 68, 68, 0.3);">
+                ⏳ Voting has not started. Election begins at: <strong style="margin-left: 5px;">{{ election_start.replace('T', ' ')[:16] }}</strong>
+            </div>
+            <p>Please check back once the election is active.</p>
+        {% elif election_end and now > election_end %}
+            <div class="valid-status false" style="background: rgba(100, 116, 139, 0.2); color: var(--text-muted); border-color: rgba(100, 116, 139, 0.5);">
+                🛑 Voting is officially closed. Final results are displayed below.
+            </div>
+        {% else %}
+            {% if session.get('has_voted') %}
+                <div class="valid-status true">
+                    ✅ You have successfully cast your vote.
+                </div>
+                <p>Thank you for participating! Review the live results below.</p>
+            {% else %}
+                {% if candidates %}
+                    <div class="candidate-list">
+                        {% for candidate in candidates %}
+                            <div class="candidate-item">
+                                <span style="font-weight: 600; font-size: 1.1rem;">{{ candidate.name }}</span>
+                                <button class="btn" onclick="castVote({{ candidate.id }})">Cast Vote</button>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p>No candidates available yet. Please check back later.</p>
+                {% endif %}
+            {% endif %}
+        {% endif %}
+    </div>
+
+    {% if session.get('is_admin') %}
+    <div class="card" id="live-results">
+        <h2>Real-Time Results (Admin Only)</h2>
+        <p style="color: var(--text-muted); margin-bottom: 1.5rem;">Live counting verified by the blockchain.</p>
+        
+        <div style="position: relative; height: 300px; width: 100%; display: flex; justify-content: center;">
+            <canvas id="voteChart"></canvas>
+        </div>
+        
+        <div class="candidate-list" style="margin-top: 2rem; display: none;" id="text-results">
+            {% for res in results %}
+                <div class="candidate-item" style="background: rgba(16, 185, 129, 0.1);">
+                    <span style="font-weight: 600;">{{ res.name }}</span>
+                    <span id="votes-{{ res.name }}" style="font-size: 1.2rem; font-weight: bold; color: var(--accent);">{{ res.votes }} votes</span>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% else %}
+    <div class="card">
+        <h2>Election Status</h2>
+        <p style="color: var(--text-muted);">Live results are hidden until the election concludes and official results are announced.</p>
+    </div>
+    {% endif %}
+</div>
+
+{% if session.get('is_admin') %}
+<script>
+    // Pass initial data to JavaScript for admin only
+    window.initialResults = {{ results | tojson | safe }};
+</script>
+{% endif %}
+{% endblock %}
